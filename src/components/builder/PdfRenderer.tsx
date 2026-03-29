@@ -1,4 +1,11 @@
-import { Document, Font, Page, PDFDownloadLink, PDFViewer } from '@react-pdf/renderer';
+import {
+  Document,
+  Font,
+  Page,
+  PDFDownloadLink,
+  PDFViewer,
+} from '@react-pdf/renderer';
+import { Button } from '@/components/ui/button';
 
 // 한글 폰트 등록 (Pretendard)
 Font.register({
@@ -38,7 +45,13 @@ import { PdfGraph } from '../pdfx/graph/pdfx-graph';
 import { Section } from '../pdfx/section/pdfx-section';
 import { PdfCard } from '../pdfx/card/pdfx-card';
 import { Stack } from '../pdfx/stack/pdfx-stack';
-import { Table, TableHeader, TableBody, TableRow, TableCell } from '../pdfx/table/pdfx-table';
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableCell,
+} from '../pdfx/table/pdfx-table';
 
 // -----------------------------------------------
 // 문자열 템플릿 치환 헬퍼
@@ -71,8 +84,20 @@ function renderBlock(block: CanvasBlock, json: Record<string, unknown> | null) {
       return (
         <Text
           key={block.id}
-          variant={p.size === 'xs' ? 'xs' : p.size === 'sm' ? 'sm' : p.size === 'lg' ? 'lg' : p.size === 'xl' ? 'xl' : 'base'}
-          weight={p.weight as 'normal' | 'medium' | 'semibold' | 'bold' | undefined}
+          variant={
+            p.size === 'xs'
+              ? 'xs'
+              : p.size === 'sm'
+                ? 'sm'
+                : p.size === 'lg'
+                  ? 'lg'
+                  : p.size === 'xl'
+                    ? 'xl'
+                    : 'base'
+          }
+          weight={
+            p.weight as 'normal' | 'medium' | 'semibold' | 'bold' | undefined
+          }
           align={p.align as 'left' | 'center' | 'right' | 'justify' | undefined}
           italic={Boolean(p.italic)}
         >
@@ -82,10 +107,7 @@ function renderBlock(block: CanvasBlock, json: Record<string, unknown> | null) {
 
     case 'link':
       return (
-        <Link
-          key={block.id}
-          href={resolve(p.href, json)}
-        >
+        <Link key={block.id} href={resolve(p.href, json)}>
           {resolve(p.children, json)}
         </Link>
       );
@@ -94,7 +116,13 @@ function renderBlock(block: CanvasBlock, json: Record<string, unknown> | null) {
       return (
         <Divider
           key={block.id}
-          thickness={p.thickness === 2 || p.thickness === '2' ? 'medium' : p.thickness === 3 || p.thickness === '3' ? 'thick' : 'thin'}
+          thickness={
+            p.thickness === 2 || p.thickness === '2'
+              ? 'medium'
+              : p.thickness === 3 || p.thickness === '3'
+                ? 'thick'
+                : 'thin'
+          }
           spacing={p.spacing as 'none' | 'sm' | 'md' | 'lg' | undefined}
           variant={p.style as 'solid' | 'dashed' | 'dotted' | undefined}
         />
@@ -105,7 +133,16 @@ function renderBlock(block: CanvasBlock, json: Record<string, unknown> | null) {
         <Badge
           key={block.id}
           label={resolve(p.label, json)}
-          variant={p.variant as 'default' | 'success' | 'warning' | 'destructive' | 'info' | 'outline' | undefined}
+          variant={
+            p.variant as
+              | 'default'
+              | 'success'
+              | 'warning'
+              | 'destructive'
+              | 'info'
+              | 'outline'
+              | undefined
+          }
           size={p.size as 'sm' | 'md' | 'lg' | undefined}
         />
       );
@@ -114,7 +151,9 @@ function renderBlock(block: CanvasBlock, json: Record<string, unknown> | null) {
       return (
         <PdfAlert
           key={block.id}
-          variant={p.variant as 'info' | 'success' | 'warning' | 'error' | undefined}
+          variant={
+            p.variant as 'info' | 'success' | 'warning' | 'error' | undefined
+          }
           title={p.title ? resolve(p.title, json) : undefined}
         >
           {resolve(p.children, json)}
@@ -141,12 +180,7 @@ function renderBlock(block: CanvasBlock, json: Record<string, unknown> | null) {
         key: resolve(item.label, json),
         value: resolve(item.value, json),
       }));
-      return (
-        <KeyValue
-          key={block.id}
-          items={items}
-        />
-      );
+      return <KeyValue key={block.id} items={items} />;
     }
 
     case 'page-header':
@@ -210,7 +244,9 @@ function renderBlock(block: CanvasBlock, json: Record<string, unknown> | null) {
           key={block.id}
           value={resolve(p.value, json)}
           size={p.size ? Number(p.size) : undefined}
-          errorLevel={p.errorCorrectionLevel as 'L' | 'M' | 'Q' | 'H' | undefined}
+          errorLevel={
+            p.errorCorrectionLevel as 'L' | 'M' | 'Q' | 'H' | undefined
+          }
         />
       );
 
@@ -225,7 +261,12 @@ function renderBlock(block: CanvasBlock, json: Record<string, unknown> | null) {
       );
 
     case 'data-table': {
-      type DTColumn = { key: string; header: string; width?: number; align?: string };
+      type DTColumn = {
+        key: string;
+        header: string;
+        width?: number;
+        align?: string;
+      };
       type DTRow = Record<string, string>;
       const columns = ((p.columns as DTColumn[]) ?? []).map((col) => ({
         key: col.key,
@@ -256,11 +297,16 @@ function renderBlock(block: CanvasBlock, json: Record<string, unknown> | null) {
       const headers = (p.headers as string[]) ?? [];
       const rows = (p.rows as string[][]) ?? [];
       return (
-        <Table key={block.id} variant={p.striped ? 'striped' : p.bordered ? 'bordered' : 'line'}>
+        <Table
+          key={block.id}
+          variant={p.striped ? 'striped' : p.bordered ? 'bordered' : 'line'}
+        >
           <TableHeader>
             <TableRow header>
               {headers.map((h) => (
-                <TableCell key={h} header>{h}</TableCell>
+                <TableCell key={h} header>
+                  {h}
+                </TableCell>
               ))}
             </TableRow>
           </TableHeader>
@@ -283,7 +329,16 @@ function renderBlock(block: CanvasBlock, json: Record<string, unknown> | null) {
       return (
         <PdfGraph
           key={block.id}
-          variant={p.type as 'bar' | 'line' | 'pie' | 'donut' | 'area' | 'horizontal-bar' | undefined}
+          variant={
+            p.type as
+              | 'bar'
+              | 'line'
+              | 'pie'
+              | 'donut'
+              | 'area'
+              | 'horizontal-bar'
+              | undefined
+          }
           data={data}
           width={p.width ? Number(p.width) : 400}
           height={p.height ? Number(p.height) : 200}
@@ -295,8 +350,14 @@ function renderBlock(block: CanvasBlock, json: Record<string, unknown> | null) {
 
     case 'section':
       return (
-        <Section key={block.id} padding={p.padding ? 'md' : 'none'} border={Boolean(p.bordered)}>
-          {p.children ? <Text>{resolve(p.children as string, json)}</Text> : null}
+        <Section
+          key={block.id}
+          padding={p.padding ? 'md' : 'none'}
+          border={Boolean(p.bordered)}
+        >
+          {p.children ? (
+            <Text>{resolve(p.children as string, json)}</Text>
+          ) : null}
         </Section>
       );
 
@@ -304,11 +365,17 @@ function renderBlock(block: CanvasBlock, json: Record<string, unknown> | null) {
       return (
         <PdfCard
           key={block.id}
-          padding={p.padding === 'sm' || p.padding === 'lg' ? (p.padding as 'sm' | 'lg') : 'md'}
+          padding={
+            p.padding === 'sm' || p.padding === 'lg'
+              ? (p.padding as 'sm' | 'lg')
+              : 'md'
+          }
           variant={p.bordered ? 'bordered' : 'default'}
           title={p.title ? resolve(p.title as string, json) : undefined}
         >
-          {p.children ? <Text>{resolve(p.children as string, json)}</Text> : null}
+          {p.children ? (
+            <Text>{resolve(p.children as string, json)}</Text>
+          ) : null}
         </PdfCard>
       );
 
@@ -331,7 +398,13 @@ function renderBlock(block: CanvasBlock, json: Record<string, unknown> | null) {
 // -----------------------------------------------
 // PDF Document 컴포넌트
 // -----------------------------------------------
-function PdfDocument({ blocks, json }: { blocks: CanvasBlock[]; json: Record<string, unknown> | null }) {
+function PdfDocument({
+  blocks,
+  json,
+}: {
+  blocks: CanvasBlock[];
+  json: Record<string, unknown> | null;
+}) {
   return (
     <PdfxThemeProvider>
       <Document>
@@ -369,17 +442,21 @@ export function PdfPreviewModal() {
           <PDFDownloadLink
             document={<PdfDocument blocks={blocks} json={parsedJson} />}
             fileName="document.pdf"
-            className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded font-medium transition-colors"
           >
-            {({ loading }) => (loading ? '생성 중...' : 'PDF 다운로드')}
+            {({ loading }) => (
+              <Button size="sm" disabled={loading}>
+                {loading ? '생성 중...' : 'PDF 다운로드'}
+              </Button>
+            )}
           </PDFDownloadLink>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => setPreviewOpen(false)}
-            className="text-gray-400 hover:text-white text-lg px-2"
+            className="text-gray-400 hover:text-white hover:bg-gray-700"
           >
             ✕
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -408,25 +485,23 @@ export function PdfActions() {
 
   return (
     <div className="flex items-center gap-2">
-      <button
-        type="button"
+      <Button
+        variant="outline"
+        size="sm"
         disabled={isEmpty}
         onClick={() => setPreviewOpen(true)}
-        className="px-4 py-1.5 text-sm rounded border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
       >
         프리뷰
-      </button>
+      </Button>
       <PDFDownloadLink
         document={<PdfDocument blocks={blocks} json={parsedJson} />}
         fileName="document.pdf"
-        className={[
-          'px-4 py-1.5 text-sm rounded font-medium transition-colors',
-          isEmpty
-            ? 'bg-blue-300 text-white cursor-not-allowed pointer-events-none'
-            : 'bg-blue-600 hover:bg-blue-700 text-white',
-        ].join(' ')}
       >
-        {({ loading }) => (loading ? '...' : 'PDF 저장')}
+        {({ loading }) => (
+          <Button size="sm" disabled={isEmpty || loading}>
+            {loading ? '생성 중...' : 'PDF 저장'}
+          </Button>
+        )}
       </PDFDownloadLink>
     </div>
   );

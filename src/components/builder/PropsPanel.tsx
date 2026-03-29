@@ -1,40 +1,55 @@
+import React from 'react';
 import { useBuilderStore, COMPONENT_META, type BlockProps, type ComponentType } from '../../store/builder';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Button } from '../ui/button';
+import { Separator } from '../ui/separator';
+import { ScrollArea } from '../ui/scroll-area';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../ui/select';
 
 // -----------------------------------------------
-// 공통 입력 컴포넌트
+// 공통 필드 래퍼
 // -----------------------------------------------
-function Label({ children }: { children: React.ReactNode }) {
-  return <p className="block text-xs text-gray-500 mb-1">{children}</p>;
-}
-
-function TextInput({
-  value,
-  onChange,
-  placeholder,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  placeholder?: string;
-}) {
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <input
-      type="text"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      className="w-full px-2 py-1.5 text-sm border border-gray-200 rounded focus:outline-none focus:border-blue-400 bg-white"
-    />
+    <div className="flex flex-col gap-1.5">
+      <Label className="text-xs text-muted-foreground">{label}</Label>
+      {children}
+    </div>
   );
 }
 
-function NumberInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+function SelectField({
+  value,
+  onChange,
+  options,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  options: { value: string; label?: string }[] | string[];
+}) {
+  const normalized = (options as (string | { value: string; label?: string })[]).map((o) =>
+    typeof o === 'string' ? { value: o, label: o } : o
+  );
   return (
-    <input
-      type="number"
-      value={value}
-      onChange={(e) => onChange(Number(e.target.value))}
-      className="w-full px-2 py-1.5 text-sm border border-gray-200 rounded focus:outline-none focus:border-blue-400 bg-white"
-    />
+    <Select value={value} onValueChange={(v) => v !== null && onChange(v)}>
+      <SelectTrigger className="h-8 text-xs">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {normalized.map((o) => (
+          <SelectItem key={o.value} value={o.value} className="text-xs">
+            {o.label ?? o.value}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -44,46 +59,23 @@ function Toggle({ value, onChange, label }: { value: boolean; onChange: (v: bool
       type="button"
       onClick={() => onChange(!value)}
       className={[
-        'flex items-center gap-2 text-sm px-3 py-1.5 rounded border transition-colors w-full',
+        'flex items-center gap-2 text-xs px-3 py-2 rounded-md border transition-colors w-full',
         value
-          ? 'border-blue-400 bg-blue-50 text-blue-700'
-          : 'border-gray-200 bg-white text-gray-600',
+          ? 'border-primary/50 bg-primary/5 text-primary'
+          : 'border-border bg-background text-muted-foreground hover:bg-accent',
       ].join(' ')}
     >
-      <span className={['w-3.5 h-3.5 rounded-sm border flex-shrink-0', value ? 'bg-blue-500 border-blue-500' : 'border-gray-300'].join(' ')} />
+      <span className={[
+        'w-3.5 h-3.5 rounded-sm border flex-shrink-0 transition-colors',
+        value ? 'bg-primary border-primary' : 'border-muted-foreground/40',
+      ].join(' ')} />
       {label}
     </button>
   );
 }
 
-function Select({
-  value,
-  onChange,
-  options,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  options: string[];
-}) {
-  return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="w-full px-2 py-1.5 text-sm border border-gray-200 rounded focus:outline-none focus:border-blue-400 bg-white"
-    >
-      {options.map((o) => (
-        <option key={o} value={o}>{o}</option>
-      ))}
-    </select>
-  );
-}
-
-// JSON 경로 힌트 (parsedJson의 키를 flat하게 나열)
-function JsonPathHint({
-  onSelect,
-}: {
-  onSelect: (path: string) => void;
-}) {
+// JSON 경로 힌트
+function JsonPathHint({ onSelect }: { onSelect: (path: string) => void }) {
   const parsedJson = useBuilderStore((s) => s.parsedJson);
   if (!parsedJson) return null;
 
@@ -98,17 +90,16 @@ function JsonPathHint({
     }
   }
   walk(parsedJson, '');
-
   if (paths.length === 0) return null;
 
   return (
-    <div className="mt-1 flex flex-wrap gap-1">
+    <div className="flex flex-wrap gap-1 mt-1">
       {paths.slice(0, 12).map((p) => (
         <button
           key={p}
           type="button"
           onClick={() => onSelect(`{{${p}}}`)}
-          className="text-xs px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 font-mono"
+          className="text-xs px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 font-mono dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
         >
           {p}
         </button>
@@ -118,21 +109,21 @@ function JsonPathHint({
 }
 
 // -----------------------------------------------
-// 컴포넌트별 props 편집 폼
+// 컴포넌트별 폼
 // -----------------------------------------------
 function HeadingForm({ props, update }: { props: BlockProps; update: (p: BlockProps) => void }) {
   return (
     <>
-      <div><Label>텍스트 (또는 {'{{json.path}}'})</Label>
-        <TextInput value={String(props.children ?? '')} onChange={(v) => update({ children: v })} />
+      <Field label="텍스트 (또는 {{json.path}})">
+        <Input className="h-8 text-xs" value={String(props.children ?? '')} onChange={(e) => update({ children: e.target.value })} />
         <JsonPathHint onSelect={(p) => update({ children: p })} />
-      </div>
-      <div><Label>레벨</Label>
-        <Select value={String(props.level ?? 1)} onChange={(v) => update({ level: Number(v) })} options={['1','2','3','4','5','6']} />
-      </div>
-      <div><Label>정렬</Label>
-        <Select value={String(props.align ?? 'left')} onChange={(v) => update({ align: v })} options={['left','center','right']} />
-      </div>
+      </Field>
+      <Field label="레벨">
+        <SelectField value={String(props.level ?? 1)} onChange={(v) => update({ level: Number(v) })} options={['1','2','3','4','5','6']} />
+      </Field>
+      <Field label="정렬">
+        <SelectField value={String(props.align ?? 'left')} onChange={(v) => update({ align: v })} options={['left','center','right']} />
+      </Field>
       <Toggle value={Boolean(props.gutterBottom)} onChange={(v) => update({ gutterBottom: v })} label="하단 여백" />
     </>
   );
@@ -141,19 +132,19 @@ function HeadingForm({ props, update }: { props: BlockProps; update: (p: BlockPr
 function TextForm({ props, update }: { props: BlockProps; update: (p: BlockProps) => void }) {
   return (
     <>
-      <div><Label>텍스트 (또는 {'{{json.path}}'})</Label>
-        <TextInput value={String(props.children ?? '')} onChange={(v) => update({ children: v })} />
+      <Field label="텍스트 (또는 {{json.path}})">
+        <Input className="h-8 text-xs" value={String(props.children ?? '')} onChange={(e) => update({ children: e.target.value })} />
         <JsonPathHint onSelect={(p) => update({ children: p })} />
-      </div>
-      <div><Label>크기</Label>
-        <Select value={String(props.size ?? 'md')} onChange={(v) => update({ size: v })} options={['xs','sm','md','lg','xl']} />
-      </div>
-      <div><Label>굵기</Label>
-        <Select value={String(props.weight ?? 'normal')} onChange={(v) => update({ weight: v })} options={['normal','medium','semibold','bold']} />
-      </div>
-      <div><Label>정렬</Label>
-        <Select value={String(props.align ?? 'left')} onChange={(v) => update({ align: v })} options={['left','center','right','justify']} />
-      </div>
+      </Field>
+      <Field label="크기">
+        <SelectField value={String(props.size ?? 'md')} onChange={(v) => update({ size: v })} options={['xs','sm','md','lg','xl']} />
+      </Field>
+      <Field label="굵기">
+        <SelectField value={String(props.weight ?? 'normal')} onChange={(v) => update({ weight: v })} options={['normal','medium','semibold','bold']} />
+      </Field>
+      <Field label="정렬">
+        <SelectField value={String(props.align ?? 'left')} onChange={(v) => update({ align: v })} options={['left','center','right','justify']} />
+      </Field>
       <Toggle value={Boolean(props.italic)} onChange={(v) => update({ italic: v })} label="이탤릭" />
       <Toggle value={Boolean(props.muted)} onChange={(v) => update({ muted: v })} label="흐리게" />
     </>
@@ -163,16 +154,16 @@ function TextForm({ props, update }: { props: BlockProps; update: (p: BlockProps
 function BadgeForm({ props, update }: { props: BlockProps; update: (p: BlockProps) => void }) {
   return (
     <>
-      <div><Label>텍스트</Label>
-        <TextInput value={String(props.label ?? '')} onChange={(v) => update({ label: v })} />
+      <Field label="텍스트">
+        <Input className="h-8 text-xs" value={String(props.label ?? '')} onChange={(e) => update({ label: e.target.value })} />
         <JsonPathHint onSelect={(p) => update({ label: p })} />
-      </div>
-      <div><Label>스타일</Label>
-        <Select value={String(props.variant ?? 'default')} onChange={(v) => update({ variant: v })} options={['default','success','warning','error','info','outline']} />
-      </div>
-      <div><Label>크기</Label>
-        <Select value={String(props.size ?? 'md')} onChange={(v) => update({ size: v })} options={['sm','md','lg']} />
-      </div>
+      </Field>
+      <Field label="스타일">
+        <SelectField value={String(props.variant ?? 'default')} onChange={(v) => update({ variant: v })} options={['default','success','warning','error','info','outline']} />
+      </Field>
+      <Field label="크기">
+        <SelectField value={String(props.size ?? 'md')} onChange={(v) => update({ size: v })} options={['sm','md','lg']} />
+      </Field>
     </>
   );
 }
@@ -180,15 +171,15 @@ function BadgeForm({ props, update }: { props: BlockProps; update: (p: BlockProp
 function DividerForm({ props, update }: { props: BlockProps; update: (p: BlockProps) => void }) {
   return (
     <>
-      <div><Label>두께 (pt)</Label>
-        <NumberInput value={Number(props.thickness ?? 1)} onChange={(v) => update({ thickness: v })} />
-      </div>
-      <div><Label>여백</Label>
-        <Select value={String(props.spacing ?? 'md')} onChange={(v) => update({ spacing: v })} options={['sm','md','lg']} />
-      </div>
-      <div><Label>선 스타일</Label>
-        <Select value={String(props.style ?? 'solid')} onChange={(v) => update({ style: v })} options={['solid','dashed','dotted']} />
-      </div>
+      <Field label="두께 (pt)">
+        <Input className="h-8 text-xs" type="number" value={String(props.thickness ?? 1)} onChange={(e) => update({ thickness: Number(e.target.value) })} />
+      </Field>
+      <Field label="여백">
+        <SelectField value={String(props.spacing ?? 'md')} onChange={(v) => update({ spacing: v })} options={['sm','md','lg']} />
+      </Field>
+      <Field label="선 스타일">
+        <SelectField value={String(props.style ?? 'solid')} onChange={(v) => update({ style: v })} options={['solid','dashed','dotted']} />
+      </Field>
     </>
   );
 }
@@ -196,16 +187,16 @@ function DividerForm({ props, update }: { props: BlockProps; update: (p: BlockPr
 function AlertForm({ props, update }: { props: BlockProps; update: (p: BlockProps) => void }) {
   return (
     <>
-      <div><Label>스타일</Label>
-        <Select value={String(props.variant ?? 'info')} onChange={(v) => update({ variant: v })} options={['info','success','warning','error']} />
-      </div>
-      <div><Label>제목</Label>
-        <TextInput value={String(props.title ?? '')} onChange={(v) => update({ title: v })} />
-      </div>
-      <div><Label>내용</Label>
-        <TextInput value={String(props.children ?? '')} onChange={(v) => update({ children: v })} />
+      <Field label="스타일">
+        <SelectField value={String(props.variant ?? 'info')} onChange={(v) => update({ variant: v })} options={['info','success','warning','error']} />
+      </Field>
+      <Field label="제목">
+        <Input className="h-8 text-xs" value={String(props.title ?? '')} onChange={(e) => update({ title: e.target.value })} />
+      </Field>
+      <Field label="내용">
+        <Input className="h-8 text-xs" value={String(props.children ?? '')} onChange={(e) => update({ children: e.target.value })} />
         <JsonPathHint onSelect={(p) => update({ children: p })} />
-      </div>
+      </Field>
     </>
   );
 }
@@ -213,14 +204,14 @@ function AlertForm({ props, update }: { props: BlockProps; update: (p: BlockProp
 function PageHeaderForm({ props, update }: { props: BlockProps; update: (p: BlockProps) => void }) {
   return (
     <>
-      <div><Label>제목</Label>
-        <TextInput value={String(props.title ?? '')} onChange={(v) => update({ title: v })} />
+      <Field label="제목">
+        <Input className="h-8 text-xs" value={String(props.title ?? '')} onChange={(e) => update({ title: e.target.value })} />
         <JsonPathHint onSelect={(p) => update({ title: p })} />
-      </div>
-      <div><Label>부제목</Label>
-        <TextInput value={String(props.subtitle ?? '')} onChange={(v) => update({ subtitle: v })} />
+      </Field>
+      <Field label="부제목">
+        <Input className="h-8 text-xs" value={String(props.subtitle ?? '')} onChange={(e) => update({ subtitle: e.target.value })} />
         <JsonPathHint onSelect={(p) => update({ subtitle: p })} />
-      </div>
+      </Field>
       <Toggle value={Boolean(props.bordered)} onChange={(v) => update({ bordered: v })} label="하단 테두리" />
     </>
   );
@@ -229,16 +220,16 @@ function PageHeaderForm({ props, update }: { props: BlockProps; update: (p: Bloc
 function PageFooterForm({ props, update }: { props: BlockProps; update: (p: BlockProps) => void }) {
   return (
     <>
-      <div><Label>왼쪽</Label>
-        <TextInput value={String(props.left ?? '')} onChange={(v) => update({ left: v })} />
+      <Field label="왼쪽">
+        <Input className="h-8 text-xs" value={String(props.left ?? '')} onChange={(e) => update({ left: e.target.value })} />
         <JsonPathHint onSelect={(p) => update({ left: p })} />
-      </div>
-      <div><Label>가운데</Label>
-        <TextInput value={String(props.center ?? '')} onChange={(v) => update({ center: v })} />
-      </div>
-      <div><Label>오른쪽</Label>
-        <TextInput value={String(props.right ?? '')} onChange={(v) => update({ right: v })} />
-      </div>
+      </Field>
+      <Field label="가운데">
+        <Input className="h-8 text-xs" value={String(props.center ?? '')} onChange={(e) => update({ center: e.target.value })} />
+      </Field>
+      <Field label="오른쪽">
+        <Input className="h-8 text-xs" value={String(props.right ?? '')} onChange={(e) => update({ right: e.target.value })} />
+      </Field>
       <Toggle value={Boolean(props.bordered)} onChange={(v) => update({ bordered: v })} label="상단 테두리" />
     </>
   );
@@ -247,18 +238,18 @@ function PageFooterForm({ props, update }: { props: BlockProps; update: (p: Bloc
 function SignatureForm({ props, update }: { props: BlockProps; update: (p: BlockProps) => void }) {
   return (
     <>
-      <div><Label>이름</Label>
-        <TextInput value={String(props.name ?? '')} onChange={(v) => update({ name: v })} />
+      <Field label="이름">
+        <Input className="h-8 text-xs" value={String(props.name ?? '')} onChange={(e) => update({ name: e.target.value })} />
         <JsonPathHint onSelect={(p) => update({ name: p })} />
-      </div>
-      <div><Label>직책</Label>
-        <TextInput value={String(props.title ?? '')} onChange={(v) => update({ title: v })} />
+      </Field>
+      <Field label="직책">
+        <Input className="h-8 text-xs" value={String(props.title ?? '')} onChange={(e) => update({ title: e.target.value })} />
         <JsonPathHint onSelect={(p) => update({ title: p })} />
-      </div>
-      <div><Label>날짜</Label>
-        <TextInput value={String(props.date ?? '')} onChange={(v) => update({ date: v })} placeholder="2026-03-29" />
+      </Field>
+      <Field label="날짜">
+        <Input className="h-8 text-xs" value={String(props.date ?? '')} onChange={(e) => update({ date: e.target.value })} placeholder="2026-03-29" />
         <JsonPathHint onSelect={(p) => update({ date: p })} />
-      </div>
+      </Field>
       <Toggle value={Boolean(props.showDate)} onChange={(v) => update({ showDate: v })} label="날짜 표시" />
     </>
   );
@@ -267,18 +258,18 @@ function SignatureForm({ props, update }: { props: BlockProps; update: (p: Block
 function WatermarkForm({ props, update }: { props: BlockProps; update: (p: BlockProps) => void }) {
   return (
     <>
-      <div><Label>텍스트</Label>
-        <TextInput value={String(props.text ?? '')} onChange={(v) => update({ text: v })} />
-      </div>
-      <div><Label>불투명도 (0~1)</Label>
-        <NumberInput value={Number(props.opacity ?? 0.08)} onChange={(v) => update({ opacity: v })} />
-      </div>
-      <div><Label>각도</Label>
-        <NumberInput value={Number(props.angle ?? -35)} onChange={(v) => update({ angle: v })} />
-      </div>
-      <div><Label>폰트 크기</Label>
-        <NumberInput value={Number(props.fontSize ?? 72)} onChange={(v) => update({ fontSize: v })} />
-      </div>
+      <Field label="텍스트">
+        <Input className="h-8 text-xs" value={String(props.text ?? '')} onChange={(e) => update({ text: e.target.value })} />
+      </Field>
+      <Field label="불투명도 (0~1)">
+        <Input className="h-8 text-xs" type="number" value={String(props.opacity ?? 0.08)} onChange={(e) => update({ opacity: Number(e.target.value) })} />
+      </Field>
+      <Field label="각도">
+        <Input className="h-8 text-xs" type="number" value={String(props.angle ?? -35)} onChange={(e) => update({ angle: Number(e.target.value) })} />
+      </Field>
+      <Field label="폰트 크기">
+        <Input className="h-8 text-xs" type="number" value={String(props.fontSize ?? 72)} onChange={(e) => update({ fontSize: Number(e.target.value) })} />
+      </Field>
     </>
   );
 }
@@ -286,16 +277,16 @@ function WatermarkForm({ props, update }: { props: BlockProps; update: (p: Block
 function ImageForm({ props, update }: { props: BlockProps; update: (p: BlockProps) => void }) {
   return (
     <>
-      <div><Label>이미지 URL</Label>
-        <TextInput value={String(props.src ?? '')} onChange={(v) => update({ src: v })} placeholder="https://..." />
+      <Field label="이미지 URL">
+        <Input className="h-8 text-xs" value={String(props.src ?? '')} onChange={(e) => update({ src: e.target.value })} placeholder="https://..." />
         <JsonPathHint onSelect={(p) => update({ src: p })} />
-      </div>
-      <div><Label>너비 (pt)</Label>
-        <NumberInput value={Number(props.width ?? 200)} onChange={(v) => update({ width: v })} />
-      </div>
-      <div><Label>ObjectFit</Label>
-        <Select value={String(props.objectFit ?? 'contain')} onChange={(v) => update({ objectFit: v })} options={['contain','cover','fill']} />
-      </div>
+      </Field>
+      <Field label="너비 (pt)">
+        <Input className="h-8 text-xs" type="number" value={String(props.width ?? 200)} onChange={(e) => update({ width: Number(e.target.value) })} />
+      </Field>
+      <Field label="ObjectFit">
+        <SelectField value={String(props.objectFit ?? 'contain')} onChange={(v) => update({ objectFit: v })} options={['contain','cover','fill']} />
+      </Field>
     </>
   );
 }
@@ -303,13 +294,13 @@ function ImageForm({ props, update }: { props: BlockProps; update: (p: BlockProp
 function QrCodeForm({ props, update }: { props: BlockProps; update: (p: BlockProps) => void }) {
   return (
     <>
-      <div><Label>URL / 값</Label>
-        <TextInput value={String(props.value ?? '')} onChange={(v) => update({ value: v })} placeholder="https://..." />
+      <Field label="URL / 값">
+        <Input className="h-8 text-xs" value={String(props.value ?? '')} onChange={(e) => update({ value: e.target.value })} placeholder="https://..." />
         <JsonPathHint onSelect={(p) => update({ value: p })} />
-      </div>
-      <div><Label>크기 (pt)</Label>
-        <NumberInput value={Number(props.size ?? 80)} onChange={(v) => update({ size: v })} />
-      </div>
+      </Field>
+      <Field label="크기 (pt)">
+        <Input className="h-8 text-xs" type="number" value={String(props.size ?? 80)} onChange={(e) => update({ size: Number(e.target.value) })} />
+      </Field>
     </>
   );
 }
@@ -317,16 +308,16 @@ function QrCodeForm({ props, update }: { props: BlockProps; update: (p: BlockPro
 function LinkForm({ props, update }: { props: BlockProps; update: (p: BlockProps) => void }) {
   return (
     <>
-      <div><Label>링크 텍스트</Label>
-        <TextInput value={String(props.children ?? '')} onChange={(v) => update({ children: v })} />
-      </div>
-      <div><Label>URL</Label>
-        <TextInput value={String(props.href ?? '')} onChange={(v) => update({ href: v })} placeholder="https://..." />
+      <Field label="링크 텍스트">
+        <Input className="h-8 text-xs" value={String(props.children ?? '')} onChange={(e) => update({ children: e.target.value })} />
+      </Field>
+      <Field label="URL">
+        <Input className="h-8 text-xs" value={String(props.href ?? '')} onChange={(e) => update({ href: e.target.value })} placeholder="https://..." />
         <JsonPathHint onSelect={(p) => update({ href: p })} />
-      </div>
-      <div><Label>크기</Label>
-        <Select value={String(props.size ?? 'md')} onChange={(v) => update({ size: v })} options={['xs','sm','md','lg','xl']} />
-      </div>
+      </Field>
+      <Field label="크기">
+        <SelectField value={String(props.size ?? 'md')} onChange={(v) => update({ size: v })} options={['xs','sm','md','lg','xl']} />
+      </Field>
     </>
   );
 }
@@ -334,15 +325,15 @@ function LinkForm({ props, update }: { props: BlockProps; update: (p: BlockProps
 function PageNumberForm({ props, update }: { props: BlockProps; update: (p: BlockProps) => void }) {
   return (
     <>
-      <div><Label>형식</Label>
-        <TextInput value={String(props.format ?? 'Page {current} of {total}')} onChange={(v) => update({ format: v })} />
-      </div>
-      <div><Label>정렬</Label>
-        <Select value={String(props.align ?? 'right')} onChange={(v) => update({ align: v })} options={['left','center','right']} />
-      </div>
-      <div><Label>크기</Label>
-        <Select value={String(props.size ?? 'sm')} onChange={(v) => update({ size: v })} options={['xs','sm','md']} />
-      </div>
+      <Field label="형식">
+        <Input className="h-8 text-xs" value={String(props.format ?? 'Page {current} of {total}')} onChange={(e) => update({ format: e.target.value })} />
+      </Field>
+      <Field label="정렬">
+        <SelectField value={String(props.align ?? 'right')} onChange={(v) => update({ align: v })} options={['left','center','right']} />
+      </Field>
+      <Field label="크기">
+        <SelectField value={String(props.size ?? 'sm')} onChange={(v) => update({ size: v })} options={['xs','sm','md']} />
+      </Field>
     </>
   );
 }
@@ -363,23 +354,20 @@ function GenericJsonForm({ props, update }: { props: BlockProps; update: (p: Blo
   };
 
   return (
-    <div>
-      <Label>Props (JSON)</Label>
+    <Field label="Props (JSON)">
       <textarea
         value={raw}
         onChange={(e) => handleChange(e.target.value)}
         rows={8}
-        className="w-full px-2 py-1.5 text-xs font-mono border border-gray-200 rounded focus:outline-none focus:border-blue-400 bg-white resize-none"
+        className="w-full px-3 py-2 text-xs font-mono border rounded-md bg-background resize-none focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-0"
       />
-      {err && <p className="text-xs text-red-500 mt-1">{err}</p>}
-    </div>
+      {err && <p className="text-xs text-destructive mt-1">{err}</p>}
+    </Field>
   );
 }
 
-import React from 'react';
-
 // -----------------------------------------------
-// 컴포넌트 타입 → 편집 폼 라우팅
+// 라우팅
 // -----------------------------------------------
 function PropsForm({ type, props, update }: { type: ComponentType; props: BlockProps; update: (p: BlockProps) => void }) {
   switch (type) {
@@ -409,10 +397,10 @@ export function PropsPanel() {
 
   if (!block) {
     return (
-      <aside className="w-64 shrink-0 bg-gray-50 border-l border-gray-200 flex flex-col items-center justify-center h-full">
+      <aside className="w-64 shrink-0 bg-background border-l flex flex-col items-center justify-center h-full">
         <div className="text-center px-6">
-          <p className="text-2xl mb-2">←</p>
-          <p className="text-sm text-gray-500">블록을 선택하면<br/>속성을 편집할 수 있어요</p>
+          <p className="text-2xl mb-2 text-muted-foreground">←</p>
+          <p className="text-sm text-muted-foreground">블록을 선택하면<br/>속성을 편집할 수 있어요</p>
         </div>
       </aside>
     );
@@ -421,47 +409,49 @@ export function PropsPanel() {
   const meta = COMPONENT_META[block.type];
 
   return (
-    <aside className="w-64 shrink-0 bg-gray-50 border-l border-gray-200 flex flex-col h-full overflow-y-auto">
+    <aside className="w-64 shrink-0 bg-background border-l flex flex-col h-full">
       {/* 헤더 */}
-      <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
+      <div className="px-4 py-3 flex items-center justify-between shrink-0">
         <div>
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{meta.label}</p>
-          <p className="text-xs text-gray-400 font-mono">{block.id}</p>
+          <p className="text-xs font-semibold uppercase tracking-wider">{meta.label}</p>
+          <p className="text-xs text-muted-foreground font-mono mt-0.5">{block.id}</p>
         </div>
-        <button
-          type="button"
-          onClick={() => selectBlock(null)}
-          className="text-gray-400 hover:text-gray-600 text-lg leading-none"
-        >
-          ×
-        </button>
+        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => selectBlock(null)}>
+          <span className="text-base leading-none">×</span>
+        </Button>
       </div>
+      <Separator />
 
       {/* 폼 */}
-      <div className="flex flex-col gap-3 p-3">
-        <PropsForm
-          type={block.type}
-          props={block.props}
-          update={(p) => updateBlock(block.id, p)}
-        />
-      </div>
+      <ScrollArea className="flex-1">
+        <div className="flex flex-col gap-3 p-4">
+          <PropsForm
+            type={block.type}
+            props={block.props}
+            update={(p) => updateBlock(block.id, p)}
+          />
+        </div>
+      </ScrollArea>
 
-      {/* 액션 버튼 */}
-      <div className="mt-auto p-3 border-t border-gray-200 flex gap-2">
-        <button
-          type="button"
+      {/* 액션 */}
+      <Separator />
+      <div className="p-3 flex gap-2 shrink-0">
+        <Button
+          variant="outline"
+          size="sm"
+          className="flex-1 text-xs h-8"
           onClick={() => duplicateBlock(block.id)}
-          className="flex-1 py-1.5 text-xs rounded border border-gray-300 bg-white hover:bg-gray-100 text-gray-600"
         >
           복제
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          className="flex-1 text-xs h-8 text-destructive hover:text-destructive border-destructive/30 hover:bg-destructive/5"
           onClick={() => removeBlock(block.id)}
-          className="flex-1 py-1.5 text-xs rounded border border-red-200 bg-white hover:bg-red-50 text-red-600"
         >
           삭제
-        </button>
+        </Button>
       </div>
     </aside>
   );

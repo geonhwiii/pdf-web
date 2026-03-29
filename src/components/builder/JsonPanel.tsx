@@ -1,4 +1,8 @@
 import { useBuilderStore } from '../../store/builder';
+import { Textarea } from '../ui/textarea';
+import { Button } from '../ui/button';
+import { Badge } from '../ui/badge';
+import { Separator } from '../ui/separator';
 
 const EXAMPLE_JSON = JSON.stringify(
   {
@@ -29,58 +33,62 @@ export function JsonPanel() {
   return (
     <div className="flex flex-col h-full">
       {/* 헤더 */}
-      <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
-        <div>
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">API 응답 JSON</p>
-          <p className="text-xs text-gray-400 mt-0.5">{'{{json.path}}'} 형식으로 필드 매핑</p>
+      <div className="px-4 py-2.5 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-2">
+          <p className="text-xs font-semibold uppercase tracking-wider">API 응답 JSON</p>
+          <span className="text-xs text-muted-foreground font-mono">{'{{json.path}}'}</span>
         </div>
-        {parsedJson && (
-          <span className="text-xs text-green-600 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full font-medium">
-            ✓ 파싱됨
-          </span>
-        )}
-        {jsonError && (
-          <span className="text-xs text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-full font-medium">
-            오류
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {parsedJson && (
+            <Badge variant="outline" className="text-xs text-green-600 border-green-300 bg-green-50 dark:bg-green-950 dark:text-green-400">
+              ✓ 파싱됨
+            </Badge>
+          )}
+          {jsonError && (
+            <Badge variant="destructive" className="text-xs">
+              오류
+            </Badge>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-xs h-7 text-muted-foreground"
+            onClick={() => setJsonInput(EXAMPLE_JSON)}
+          >
+            예시 불러오기
+          </Button>
+        </div>
       </div>
+      <Separator />
 
       {/* 텍스트에어리어 */}
       <div className="flex-1 flex flex-col p-3 gap-2 min-h-0">
-        <textarea
+        <Textarea
           value={jsonInput}
           onChange={(e) => setJsonInput(e.target.value)}
           placeholder={`여기에 API 응답 JSON을 붙여넣으세요\n\n예시:\n${EXAMPLE_JSON}`}
           className={[
-            'flex-1 w-full px-3 py-2 text-xs font-mono rounded border resize-none',
-            'focus:outline-none focus:ring-1 bg-white',
-            jsonError
-              ? 'border-red-300 focus:ring-red-400 focus:border-red-400'
-              : 'border-gray-200 focus:ring-blue-400 focus:border-blue-400',
+            'flex-1 min-h-0 text-xs font-mono resize-none',
+            jsonError ? 'border-destructive focus-visible:ring-destructive' : '',
           ].join(' ')}
           spellCheck={false}
         />
         {jsonError && (
-          <p className="text-xs text-red-500">{jsonError}</p>
+          <p className="text-xs text-destructive">{jsonError}</p>
         )}
-        <button
-          type="button"
-          onClick={() => setJsonInput(EXAMPLE_JSON)}
-          className="text-xs text-gray-400 hover:text-gray-600 underline text-left"
-        >
-          예시 데이터 불러오기
-        </button>
       </div>
 
       {/* 파싱된 키 목록 */}
       {parsedJson && (
-        <div className="border-t border-gray-200 px-4 py-3">
-          <p className="text-xs font-medium text-gray-400 mb-2">사용 가능한 필드</p>
-          <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
-            <JsonKeyList obj={parsedJson} prefix="" />
+        <>
+          <Separator />
+          <div className="px-4 py-3 shrink-0">
+            <p className="text-xs font-medium text-muted-foreground mb-2">사용 가능한 필드</p>
+            <div className="flex flex-wrap gap-1 max-h-16 overflow-y-auto">
+              <JsonKeyList obj={parsedJson} prefix="" />
+            </div>
           </div>
-        </div>
+        </>
       )}
     </div>
   );
@@ -108,7 +116,7 @@ function JsonKeyList({ obj, prefix }: { obj: Record<string, unknown>; prefix: st
       {keys.map((k) => (
         <span
           key={k}
-          className="text-xs px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-100 font-mono"
+          className="text-xs px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-100 font-mono dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
           title={`{{${k}}}`}
         >
           {k}
