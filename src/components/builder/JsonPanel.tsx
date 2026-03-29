@@ -3,6 +3,7 @@ import { Textarea } from '../ui/textarea';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { Separator } from '../ui/separator';
+import { cn } from '@/lib/utils';
 
 const EXAMPLE_JSON = JSON.stringify(
   {
@@ -67,10 +68,10 @@ export function JsonPanel() {
           value={jsonInput}
           onChange={(e) => setJsonInput(e.target.value)}
           placeholder={`여기에 API 응답 JSON을 붙여넣으세요\n\n예시:\n${EXAMPLE_JSON}`}
-          className={[
+          className={cn(
             'flex-1 min-h-0 text-xs font-mono resize-none',
-            jsonError ? 'border-destructive focus-visible:ring-destructive' : '',
-          ].join(' ')}
+            jsonError && 'border-destructive focus-visible:ring-destructive',
+          )}
           spellCheck={false}
         />
         {jsonError && (

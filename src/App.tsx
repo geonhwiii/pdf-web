@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import {
   DndContext,
   PointerSensor,
@@ -15,17 +15,51 @@ import { PdfActions, PdfPreviewModal } from './components/builder/PdfRenderer';
 import { useBuilderStore, type ComponentType } from './store/builder';
 import { Button } from './components/ui/button';
 import { Separator } from './components/ui/separator';
+import { cn } from './lib/utils';
 
 type BottomTab = 'json' | 'blocks';
 
 function App() {
   const [bottomTab, setBottomTab] = useState<BottomTab>('json');
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [bottomHeight, setBottomHeight] = useState(224); // 초기 h-56 = 224px
+  const isDraggingResizer = useRef(false);
+  const startY = useRef(0);
+  const startHeight = useRef(0);
+
+  const handleResizerMouseDown = useCallback(
+    (e: React.MouseEvent) => {
+      isDraggingResizer.current = true;
+      startY.current = e.clientY;
+      startHeight.current = bottomHeight;
+      document.body.style.cursor = 'row-resize';
+      document.body.style.userSelect = 'none';
+
+      const onMouseMove = (ev: MouseEvent) => {
+        if (!isDraggingResizer.current) return;
+        const delta = startY.current - ev.clientY;
+        const next = Math.min(600, Math.max(80, startHeight.current + delta));
+        setBottomHeight(next);
+      };
+
+      const onMouseUp = () => {
+        isDraggingResizer.current = false;
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        window.removeEventListener('mousemove', onMouseMove);
+        window.removeEventListener('mouseup', onMouseUp);
+      };
+
+      window.addEventListener('mousemove', onMouseMove);
+      window.addEventListener('mouseup', onMouseUp);
+    },
+    [bottomHeight],
+  );
   const blocks = useBuilderStore((s) => s.blocks);
   const { addBlock, moveBlock } = useBuilderStore();
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
   );
 
   const handleDragStart = (e: DragStartEvent) => {
@@ -51,12 +85,18 @@ function App() {
   };
 
   return (
-    <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+    <DndContext
+      sensors={sensors}
+      onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
+    >
       <div className="h-screen flex flex-col bg-background overflow-hidden">
         {/* 상단 헤더 */}
         <header className="h-12 bg-background border-b flex items-center justify-between px-4 shrink-0 z-10">
           <div className="flex items-center gap-3">
-            <span className="font-semibold text-sm tracking-tight">NoCode PDF Builder</span>
+            <span className="font-semibold text-sm tracking-tight">
+              NoCode PDF Builder
+            </span>
             <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded font-mono">
               powered by pdfx
             </span>
@@ -80,23 +120,42 @@ function App() {
               <Canvas activeId={activeId} />
             </div>
 
+            {/* 리사이저 핸들 */}
+            <button
+              type="button"
+              aria-label="패널 크기 조절"
+              onMouseDown={handleResizerMouseDown}
+              className="group h-4 w-full shrink-0 border-y border-border cursor-ns-resize transition-colors focus:outline-none flex items-center justify-center gap-1"
+            >
+              <span className="w-1 h-1 rounded-full bg-muted-foreground/20 group-hover:bg-muted-foreground/50 transition-colors" />
+              <span className="w-1 h-1 rounded-full bg-muted-foreground/20 group-hover:bg-muted-foreground/50 transition-colors" />
+              <span className="w-1 h-1 rounded-full bg-muted-foreground/20 group-hover:bg-muted-foreground/50 transition-colors" />
+              <span className="w-1 h-1 rounded-full bg-muted-foreground/20 group-hover:bg-muted-foreground/50 transition-colors" />
+              <span className="w-1 h-1 rounded-full bg-muted-foreground/20 group-hover:bg-muted-foreground/50 transition-colors" />
+            </button>
+
             {/* 하단 탭 */}
-            <div className="h-56 shrink-0 bg-background border-t flex flex-col">
-              <div className="flex border-b shrink-0">
+            <div
+              className="shrink-0 bg-background flex flex-col"
+              style={{ height: bottomHeight }}
+            >
+              <div className="flex shrink-0">
                 {(['json', 'blocks'] as BottomTab[]).map((tab) => (
                   <Button
                     key={tab}
                     variant="ghost"
                     size="sm"
                     onClick={() => setBottomTab(tab)}
-                    className={[
-                      'rounded-none border-b-2 h-9 px-4 text-xs font-medium',
+                    className={cn(
+                      'rounded-none border-none h-9 px-4 text-xs font-medium',
                       bottomTab === tab
-                        ? 'border-primary text-primary'
-                        : 'border-transparent text-muted-foreground',
-                    ].join(' ')}
+                        ? 'border-b border-gray-400 text-foreground'
+                        : 'text-muted-foreground',
+                    )}
                   >
-                    {tab === 'json' ? 'JSON 데이터' : `블록 목록 (${blocks.length})`}
+                    {tab === 'json'
+                      ? 'JSON 데이터'
+                      : `블록 목록 (${blocks.length})`}
                   </Button>
                 ))}
               </div>
@@ -134,19 +193,28 @@ function BlockList() {
       {blocks.map((block, i) => (
         <div
           key={block.id}
-          className={['border-b', selectedId === block.id ? 'bg-accent' : ''].join(' ')}
+          className={cn('border-b', selectedId === block.id && 'bg-accent')}
         >
           <button
             type="button"
             onClick={() => selectBlock(block.id)}
             className="flex items-center gap-3 px-4 py-2 text-sm hover:bg-accent/50 transition-colors w-full text-left"
           >
-            <span className="text-muted-foreground text-xs w-5 text-right shrink-0">{i + 1}</span>
-            <span className="text-foreground font-mono text-xs bg-muted px-1.5 py-0.5 rounded">{block.type}</span>
-            <span className="text-muted-foreground text-xs truncate flex-1 font-mono">{block.id}</span>
+            <span className="text-muted-foreground text-xs w-5 text-right shrink-0">
+              {i + 1}
+            </span>
+            <span className="text-foreground font-mono text-xs bg-muted px-1.5 py-0.5 rounded">
+              {block.type}
+            </span>
+            <span className="text-muted-foreground text-xs truncate flex-1 font-mono">
+              {block.id}
+            </span>
             <button
               type="button"
-              onClick={(e) => { e.stopPropagation(); removeBlock(block.id); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                removeBlock(block.id);
+              }}
               className="text-muted-foreground/50 hover:text-destructive transition-colors shrink-0 text-xs"
             >
               ✕

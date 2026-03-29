@@ -1,4 +1,5 @@
 import { DragOverlay } from '@dnd-kit/core';
+import { cn } from '@/lib/utils';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
@@ -29,10 +30,10 @@ function BlockPreview({ block }: { block: CanvasBlock }) {
     case 'divider':
       return (
         <div className="py-1">
-          <hr className={[
+          <hr className={cn(
             'border-gray-300',
             props.style === 'dashed' ? 'border-dashed' : props.style === 'dotted' ? 'border-dotted' : '',
-          ].join(' ')} style={{ borderTopWidth: `${Number(props.thickness ?? 1)}px` }} />
+          )} style={{ borderTopWidth: `${Number(props.thickness ?? 1)}px` }} />
         </div>
       );
     case 'badge': {
@@ -212,12 +213,12 @@ function SortableBlock({ block }: { block: CanvasBlock }) {
     <div
       ref={setNodeRef}
       style={style}
-      className={[
+      className={cn(
         'group relative rounded-lg border-2 transition-all',
         isSelected
           ? 'border-blue-500 bg-white shadow-sm'
           : 'border-transparent hover:border-gray-300 bg-white hover:shadow-sm',
-      ].join(' ')}
+      )}
     >
       {/* 선택 오버레이 버튼 (접근성) */}
       <button
@@ -260,10 +261,10 @@ function SortableBlock({ block }: { block: CanvasBlock }) {
 // -----------------------------------------------
 function EmptyCanvas({ isOver }: { isOver: boolean }) {
   return (
-    <div className={[
+    <div className={cn(
       'flex flex-col items-center justify-center h-full text-center transition-colors rounded-xl border-2 border-dashed',
       isOver ? 'border-blue-400 bg-blue-50' : 'border-gray-200 bg-gray-50',
-    ].join(' ')}>
+    )}>
       <p className="text-4xl mb-3 text-gray-300">+</p>
       <p className="text-sm text-gray-400 font-medium">왼쪽에서 컴포넌트를</p>
       <p className="text-sm text-gray-400">드래그해서 추가하세요</p>
@@ -289,10 +290,10 @@ function CanvasDropArea({ children, isEmpty }: { children: React.ReactNode; isEm
         <div className="flex flex-col gap-2">
           {children}
           {/* 하단 드롭 힌트 */}
-          <div className={[
+          <div className={cn(
             'h-12 rounded-lg border-2 border-dashed flex items-center justify-center text-xs text-gray-400 transition-colors',
             isOver ? 'border-blue-400 bg-blue-50 text-blue-500' : 'border-gray-200',
-          ].join(' ')}>
+          )}>
             여기로 드롭
           </div>
         </div>

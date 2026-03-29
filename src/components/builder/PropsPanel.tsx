@@ -1,4 +1,5 @@
 import React from 'react';
+import { cn } from '@/lib/utils';
 import { useBuilderStore, COMPONENT_META, type BlockProps, type ComponentType } from '../../store/builder';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
@@ -58,17 +59,17 @@ function Toggle({ value, onChange, label }: { value: boolean; onChange: (v: bool
     <button
       type="button"
       onClick={() => onChange(!value)}
-      className={[
+      className={cn(
         'flex items-center gap-2 text-xs px-3 py-2 rounded-md border transition-colors w-full',
         value
           ? 'border-primary/50 bg-primary/5 text-primary'
           : 'border-border bg-background text-muted-foreground hover:bg-accent',
-      ].join(' ')}
+      )}
     >
-      <span className={[
+      <span className={cn(
         'w-3.5 h-3.5 rounded-sm border flex-shrink-0 transition-colors',
         value ? 'bg-primary border-primary' : 'border-muted-foreground/40',
-      ].join(' ')} />
+      )} />
       {label}
     </button>
   );
